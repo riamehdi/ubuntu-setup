@@ -13,11 +13,107 @@
 
         body {
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
             background: #1a1a2e;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        /* Config panel */
+        .config-panel {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            background: linear-gradient(135deg, #2c2c3a, #23233a);
+            padding: 16px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .config-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .config-group label {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+
+        .config-group .config-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .config-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.05);
+            color: #ff6b35;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+
+        .config-btn:hover {
+            background: rgba(255, 107, 53, 0.15);
+            border-color: #ff6b35;
+        }
+
+        .config-btn:active {
+            transform: scale(0.9);
+        }
+
+        .config-value {
+            color: #f7c948;
+            font-size: 24px;
+            font-weight: 800;
+            min-width: 36px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 10px rgba(247, 201, 72, 0.4);
+        }
+
+        .config-apply {
+            padding: 10px 24px;
+            background: linear-gradient(180deg, #ff6b35, #e05520);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.15s;
+            box-shadow: 0 2px 10px rgba(255, 107, 53, 0.3);
+        }
+
+        .config-apply:hover {
+            background: linear-gradient(180deg, #ff7b4a, #ff6b35);
+            box-shadow: 0 4px 16px rgba(255, 107, 53, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .config-apply:active {
+            transform: scale(0.97);
         }
 
         .vending-machine {
@@ -462,6 +558,26 @@
     </style>
 </head>
 <body>
+    <div class="config-panel">
+        <div class="config-group">
+            <label>Étages actifs</label>
+            <div class="config-control">
+                <button class="config-btn" onclick="adjustConfig('shelves', -1)">−</button>
+                <span class="config-value" id="config-shelves">6</span>
+                <button class="config-btn" onclick="adjustConfig('shelves', 1)">+</button>
+            </div>
+        </div>
+        <div class="config-group">
+            <label>Slots par étage</label>
+            <div class="config-control">
+                <button class="config-btn" onclick="adjustConfig('slots', -1)">−</button>
+                <span class="config-value" id="config-slots">10</span>
+                <button class="config-btn" onclick="adjustConfig('slots', 1)">+</button>
+            </div>
+        </div>
+        <button class="config-apply" onclick="applyConfig()">Appliquer</button>
+    </div>
+
     <div class="vending-machine">
         <div class="machine-header">
             <div class="machine-title">Fresh-O-Matic</div>
@@ -473,25 +589,7 @@
             </div>
             <div class="control-panel">
                 <div class="display-screen" id="display">--</div>
-                <div class="keypad">
-                    <div class="key" data-key="A">A</div>
-                    <div class="key" data-key="B">B</div>
-                    <div class="key" data-key="C">C</div>
-                    <div class="key" data-key="D">D</div>
-                    <div class="key" data-key="E">E</div>
-                    <div class="key" data-key="F">F</div>
-                    <div class="key" data-key="1">1</div>
-                    <div class="key" data-key="2">2</div>
-                    <div class="key" data-key="3">3</div>
-                    <div class="key" data-key="4">4</div>
-                    <div class="key" data-key="5">5</div>
-                    <div class="key" data-key="6">6</div>
-                    <div class="key" data-key="7">7</div>
-                    <div class="key" data-key="8">8</div>
-                    <div class="key" data-key="9">9</div>
-                    <div class="key" data-key="0">0</div>
-                    <div class="key" data-key="OK" style="grid-column: span 2; background: linear-gradient(180deg, #27ae60, #1e8449);">OK</div>
-                </div>
+                <div class="keypad" id="keypad"></div>
                 <div class="coin-slot"></div>
                 <div class="led"></div>
                 <div class="coin-return-btn">Retour Monnaie</div>
@@ -503,23 +601,22 @@
     </div>
 
     <script>
-        const ROWS = ['A', 'B', 'C', 'D', 'E', 'F'];
-        const COLS = 10;
+        const ALL_LETTERS = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+
+        let activeShelves = 6;
+        let slotsPerShelf = 10;
 
         const PRODUCTS = [
-            // Canettes
             { name: 'Cola', type: 'can', color: '#c0392b', colorDark: '#7f1d1d', price: '1.50' },
             { name: 'Limonade', type: 'can', color: '#f1c40f', colorDark: '#b7950b', price: '1.50' },
             { name: 'Orange', type: 'can', color: '#e67e22', colorDark: '#a04000', price: '1.50' },
             { name: 'Menthe', type: 'can', color: '#1abc9c', colorDark: '#0e6655', price: '1.60' },
             { name: 'Energy', type: 'can', color: '#2ecc71', colorDark: '#1a5c32', price: '2.00' },
             { name: 'Berry', type: 'can', color: '#8e44ad', colorDark: '#5b2c6f', price: '1.70' },
-            // Bouteilles
             { name: 'Eau', type: 'bottle', color: '#3498db', colorDark: '#1a5276', price: '1.00' },
             { name: 'Thé Glacé', type: 'bottle', color: '#d4a017', colorDark: '#7d6608', price: '2.20' },
             { name: 'Jus Pomme', type: 'bottle', color: '#8bc34a', colorDark: '#4a6e23', price: '2.00' },
             { name: 'Sport', type: 'bottle', color: '#00bcd4', colorDark: '#006978', price: '2.50' },
-            // Snacks
             { name: 'Chips', type: 'snack', color: '#f39c12', colorDark: '#935e09', price: '1.80' },
             { name: 'Barre Choco', type: 'snack', color: '#6d4c41', colorDark: '#3e2723', price: '1.40' },
             { name: 'Cookies', type: 'snack', color: '#d4a056', colorDark: '#8b6914', price: '1.60' },
@@ -532,10 +629,34 @@
             return PRODUCTS[Math.floor(Math.random() * PRODUCTS.length)];
         }
 
+        // Config panel logic
+        function adjustConfig(type, delta) {
+            if (type === 'shelves') {
+                activeShelves = Math.max(1, Math.min(26, activeShelves + delta));
+                document.getElementById('config-shelves').textContent = activeShelves;
+            } else {
+                slotsPerShelf = Math.max(1, Math.min(15, slotsPerShelf + delta));
+                document.getElementById('config-slots').textContent = slotsPerShelf;
+            }
+        }
+
+        function applyConfig() {
+            buildMachine();
+        }
+
+        function buildMachine() {
+            buildShelves();
+            buildKeypad();
+            currentInput = '';
+            updateDisplay('--');
+        }
+
         function buildShelves() {
             const container = document.getElementById('shelves');
+            container.innerHTML = '';
+            const rows = ALL_LETTERS.slice(0, activeShelves);
 
-            ROWS.forEach((rowLetter, rowIndex) => {
+            rows.forEach((rowLetter) => {
                 const row = document.createElement('div');
                 row.className = 'shelf-row';
 
@@ -544,10 +665,10 @@
                 label.textContent = rowLetter;
                 row.appendChild(label);
 
-                for (let col = 1; col <= COLS; col++) {
+                for (let col = 1; col <= slotsPerShelf; col++) {
                     const slot = document.createElement('div');
                     const slotCode = `${rowLetter}${col}`;
-                    const isEmpty = Math.random() < 0.1; // 10% chance empty
+                    const isEmpty = Math.random() < 0.1;
 
                     slot.className = `slot${isEmpty ? ' empty' : ''}`;
                     slot.dataset.code = slotCode;
@@ -584,8 +705,72 @@
             });
         }
 
+        function buildKeypad() {
+            const keypad = document.getElementById('keypad');
+            keypad.innerHTML = '';
+
+            // Letter keys for active rows
+            const rows = ALL_LETTERS.slice(0, activeShelves);
+            rows.forEach(letter => {
+                const key = document.createElement('div');
+                key.className = 'key';
+                key.dataset.key = letter;
+                key.textContent = letter;
+                key.addEventListener('click', () => handleKey(letter));
+                keypad.appendChild(key);
+            });
+
+            // Number keys 0-9 (or up to slotsPerShelf digits needed)
+            const maxDigit = Math.min(slotsPerShelf, 15);
+            for (let i = 1; i <= 9; i++) {
+                const key = document.createElement('div');
+                key.className = 'key';
+                key.dataset.key = String(i);
+                key.textContent = i;
+                key.addEventListener('click', () => handleKey(String(i)));
+                keypad.appendChild(key);
+            }
+
+            // 0 key
+            const zeroKey = document.createElement('div');
+            zeroKey.className = 'key';
+            zeroKey.dataset.key = '0';
+            zeroKey.textContent = '0';
+            zeroKey.addEventListener('click', () => handleKey('0'));
+            keypad.appendChild(zeroKey);
+
+            // OK button
+            const okKey = document.createElement('div');
+            okKey.className = 'key';
+            okKey.dataset.key = 'OK';
+            okKey.textContent = 'OK';
+            okKey.style.gridColumn = 'span 2';
+            okKey.style.background = 'linear-gradient(180deg, #27ae60, #1e8449)';
+            okKey.addEventListener('click', () => handleKey('OK'));
+            keypad.appendChild(okKey);
+        }
+
         // Interaction logic
         let currentInput = '';
+
+        function handleKey(val) {
+            if (val === 'OK') {
+                if (currentInput.length >= 2) {
+                    dispenseItem(currentInput);
+                }
+                return;
+            }
+
+            if (currentInput.length >= 3) currentInput = '';
+            currentInput += val;
+            updateDisplay(currentInput);
+
+            const slot = document.querySelector(`.slot[data-code="${currentInput}"]`);
+            if (slot) {
+                document.querySelectorAll('.slot.selected').forEach(s => s.classList.remove('selected'));
+                slot.classList.add('selected');
+            }
+        }
 
         function selectSlot(code) {
             document.querySelectorAll('.slot.selected').forEach(s => s.classList.remove('selected'));
@@ -600,31 +785,6 @@
         function updateDisplay(text) {
             document.getElementById('display').textContent = text;
         }
-
-        // Keypad
-        document.querySelectorAll('.key').forEach(key => {
-            key.addEventListener('click', () => {
-                const val = key.dataset.key;
-
-                if (val === 'OK') {
-                    if (currentInput.length >= 2) {
-                        dispenseItem(currentInput);
-                    }
-                    return;
-                }
-
-                if (currentInput.length >= 3) currentInput = '';
-                currentInput += val;
-                updateDisplay(currentInput);
-
-                // Auto-select if valid code
-                const slot = document.querySelector(`.slot[data-code="${currentInput}"]`);
-                if (slot) {
-                    document.querySelectorAll('.slot.selected').forEach(s => s.classList.remove('selected'));
-                    slot.classList.add('selected');
-                }
-            });
-        });
 
         function dispenseItem(code) {
             const slot = document.querySelector(`.slot[data-code="${code}"]`);
@@ -653,7 +813,7 @@
         }
 
         // Build on load
-        buildShelves();
+        buildMachine();
     </script>
 </body>
 </html>
