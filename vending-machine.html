@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distributeur Automatique</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #1a1a2e;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .vending-machine {
+            position: relative;
+            width: 900px;
+            background: linear-gradient(180deg, #2c2c3a 0%, #1e1e2a 100%);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow:
+                0 0 60px rgba(0, 0, 0, 0.6),
+                inset 0 2px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        /* Glass panel effect */
+        .glass-panel {
+            position: relative;
+            background: linear-gradient(135deg,
+                rgba(200, 220, 255, 0.07) 0%,
+                rgba(200, 220, 255, 0.03) 50%,
+                rgba(200, 220, 255, 0.07) 100%);
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 12px 16px;
+            overflow: hidden;
+        }
+
+        .glass-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 20%;
+            width: 30%;
+            height: 100%;
+            background: linear-gradient(90deg,
+                transparent,
+                rgba(255, 255, 255, 0.03),
+                transparent);
+            pointer-events: none;
+        }
+
+        /* Shelf row */
+        .shelf-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 4px;
+            padding-bottom: 6px;
+            border-bottom: 3px solid #555;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        .shelf-row::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.4), transparent);
+        }
+
+        .shelf-row:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Row label */
+        .row-label {
+            position: absolute;
+            left: -14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ff6b35;
+            font-weight: 700;
+            font-size: 14px;
+            text-shadow: 0 0 8px rgba(255, 107, 53, 0.5);
+        }
+
+        /* Individual slot */
+        .slot {
+            flex: 1;
+            height: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 4px;
+            padding: 4px 2px;
+        }
+
+        .slot:hover {
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateY(-2px);
+        }
+
+        .slot:hover .slot-price {
+            color: #4ade80;
+            text-shadow: 0 0 8px rgba(74, 222, 128, 0.5);
+        }
+
+        /* Product inside a slot */
+        .product {
+            width: 48px;
+            height: 60px;
+            border-radius: 6px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        /* Can style */
+        .product.can {
+            width: 36px;
+            height: 58px;
+            border-radius: 4px 4px 6px 6px;
+            background: linear-gradient(180deg, var(--product-color) 0%, var(--product-color-dark) 100%);
+            box-shadow:
+                inset -4px 0 6px rgba(0,0,0,0.2),
+                inset 4px 0 6px rgba(255,255,255,0.1),
+                2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .product.can::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(180deg, rgba(200,200,200,0.6), rgba(150,150,150,0.3));
+            border-radius: 4px 4px 0 0;
+        }
+
+        .product.can::after {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 30px;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 2px;
+            background: rgba(255,255,255,0.05);
+        }
+
+        /* Bottle style */
+        .product.bottle {
+            width: 30px;
+            height: 62px;
+            border-radius: 6px 6px 4px 4px;
+            background: linear-gradient(180deg, var(--product-color) 0%, var(--product-color-dark) 100%);
+            box-shadow:
+                inset -3px 0 6px rgba(0,0,0,0.15),
+                inset 3px 0 4px rgba(255,255,255,0.15),
+                2px 2px 4px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .product.bottle::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 14px;
+            background: linear-gradient(180deg, var(--product-color), var(--product-color-dark));
+            border-radius: 3px 3px 0 0;
+            box-shadow: inset -2px 0 3px rgba(0,0,0,0.2);
+        }
+
+        .product.bottle::after {
+            content: '';
+            position: absolute;
+            top: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 6px;
+            background: linear-gradient(180deg, rgba(200,200,200,0.8), rgba(150,150,150,0.5));
+            border-radius: 3px 3px 0 0;
+        }
+
+        /* Snack style */
+        .product.snack {
+            width: 44px;
+            height: 50px;
+            border-radius: 4px;
+            background: linear-gradient(135deg, var(--product-color) 0%, var(--product-color-dark) 100%);
+            box-shadow:
+                inset -3px 0 5px rgba(0,0,0,0.15),
+                2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .product.snack::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 20px;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 2px;
+        }
+
+        /* Slot number */
+        .slot-id {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.35);
+            margin-top: 4px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* Price tag */
+        .slot-price {
+            font-size: 9px;
+            color: rgba(255, 255, 255, 0.5);
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        /* Coil / spring at the bottom of each slot */
+        .coil {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 44px;
+            height: 8px;
+            background: repeating-linear-gradient(
+                90deg,
+                rgba(180, 180, 180, 0.25) 0px,
+                rgba(180, 180, 180, 0.25) 3px,
+                transparent 3px,
+                transparent 6px
+            );
+            border-radius: 2px;
+        }
+
+        /* Empty slot */
+        .slot.empty .coil {
+            opacity: 0.4;
+        }
+
+        /* Header display */
+        .machine-header {
+            text-align: center;
+            padding: 14px 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .machine-title {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ff6b35, #f7c948);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+        }
+
+        .machine-subtitle {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.3);
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        /* Bottom panel with delivery */
+        .delivery-area {
+            margin-top: 14px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .delivery-area::before {
+            content: 'RÉCUPÉRATION';
+            color: rgba(255, 255, 255, 0.12);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 6px;
+        }
+
+        .delivery-flap {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 2px 2px 0 0;
+        }
+
+        /* Selection panel on the right */
+        .machine-body {
+            display: flex;
+            gap: 16px;
+        }
+
+        .shelves-area {
+            flex: 1;
+        }
+
+        .control-panel {
+            width: 120px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+            padding-top: 10px;
+        }
+
+        .display-screen {
+            width: 100%;
+            height: 50px;
+            background: #0a2a0a;
+            border: 2px solid #333;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #4ade80;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(74, 222, 128, 0.6);
+            letter-spacing: 2px;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            width: 100%;
+        }
+
+        .key {
+            height: 32px;
+            background: linear-gradient(180deg, #444, #333);
+            border: 1px solid #555;
+            border-radius: 4px;
+            color: #ddd;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.1s;
+        }
+
+        .key:hover {
+            background: linear-gradient(180deg, #555, #444);
+        }
+
+        .key:active {
+            transform: scale(0.95);
+            background: linear-gradient(180deg, #333, #222);
+        }
+
+        .coin-slot {
+            width: 50px;
+            height: 6px;
+            background: #222;
+            border: 2px solid #555;
+            border-radius: 3px;
+            margin-top: 10px;
+        }
+
+        .coin-return-btn {
+            width: 80%;
+            padding: 8px;
+            background: linear-gradient(180deg, #c0392b, #962d22);
+            border: 1px solid #e74c3c;
+            border-radius: 6px;
+            color: white;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            text-align: center;
+            margin-top: 6px;
+        }
+
+        .coin-return-btn:hover {
+            background: linear-gradient(180deg, #e74c3c, #c0392b);
+        }
+
+        /* LED indicator */
+        .led {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            box-shadow: 0 0 6px rgba(74, 222, 128, 0.6);
+            margin-top: 8px;
+            animation: blink 2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* Selected slot highlight */
+        .slot.selected {
+            background: rgba(74, 222, 128, 0.1);
+            box-shadow: inset 0 0 12px rgba(74, 222, 128, 0.15);
+        }
+
+        .slot.selected .slot-price {
+            color: #4ade80;
+        }
+
+        /* Dispensing animation */
+        @keyframes dispense {
+            0% { transform: translateY(0); opacity: 1; }
+            60% { transform: translateY(20px); opacity: 1; }
+            100% { transform: translateY(100px); opacity: 0; }
+        }
+
+        .slot.dispensing .product {
+            animation: dispense 0.6s ease-in forwards;
+        }
+    </style>
+</head>
+<body>
+    <div class="vending-machine">
+        <div class="machine-header">
+            <div class="machine-title">Fresh-O-Matic</div>
+            <div class="machine-subtitle">Boissons &amp; Snacks</div>
+        </div>
+        <div class="machine-body">
+            <div class="shelves-area">
+                <div class="glass-panel" id="shelves"></div>
+            </div>
+            <div class="control-panel">
+                <div class="display-screen" id="display">--</div>
+                <div class="keypad">
+                    <div class="key" data-key="A">A</div>
+                    <div class="key" data-key="B">B</div>
+                    <div class="key" data-key="C">C</div>
+                    <div class="key" data-key="D">D</div>
+                    <div class="key" data-key="E">E</div>
+                    <div class="key" data-key="F">F</div>
+                    <div class="key" data-key="1">1</div>
+                    <div class="key" data-key="2">2</div>
+                    <div class="key" data-key="3">3</div>
+                    <div class="key" data-key="4">4</div>
+                    <div class="key" data-key="5">5</div>
+                    <div class="key" data-key="6">6</div>
+                    <div class="key" data-key="7">7</div>
+                    <div class="key" data-key="8">8</div>
+                    <div class="key" data-key="9">9</div>
+                    <div class="key" data-key="0">0</div>
+                    <div class="key" data-key="OK" style="grid-column: span 2; background: linear-gradient(180deg, #27ae60, #1e8449);">OK</div>
+                </div>
+                <div class="coin-slot"></div>
+                <div class="led"></div>
+                <div class="coin-return-btn">Retour Monnaie</div>
+            </div>
+        </div>
+        <div class="delivery-area">
+            <div class="delivery-flap"></div>
+        </div>
+    </div>
+
+    <script>
+        const ROWS = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const COLS = 10;
+
+        const PRODUCTS = [
+            // Canettes
+            { name: 'Cola', type: 'can', color: '#c0392b', colorDark: '#7f1d1d', price: '1.50' },
+            { name: 'Limonade', type: 'can', color: '#f1c40f', colorDark: '#b7950b', price: '1.50' },
+            { name: 'Orange', type: 'can', color: '#e67e22', colorDark: '#a04000', price: '1.50' },
+            { name: 'Menthe', type: 'can', color: '#1abc9c', colorDark: '#0e6655', price: '1.60' },
+            { name: 'Energy', type: 'can', color: '#2ecc71', colorDark: '#1a5c32', price: '2.00' },
+            { name: 'Berry', type: 'can', color: '#8e44ad', colorDark: '#5b2c6f', price: '1.70' },
+            // Bouteilles
+            { name: 'Eau', type: 'bottle', color: '#3498db', colorDark: '#1a5276', price: '1.00' },
+            { name: 'Thé Glacé', type: 'bottle', color: '#d4a017', colorDark: '#7d6608', price: '2.20' },
+            { name: 'Jus Pomme', type: 'bottle', color: '#8bc34a', colorDark: '#4a6e23', price: '2.00' },
+            { name: 'Sport', type: 'bottle', color: '#00bcd4', colorDark: '#006978', price: '2.50' },
+            // Snacks
+            { name: 'Chips', type: 'snack', color: '#f39c12', colorDark: '#935e09', price: '1.80' },
+            { name: 'Barre Choco', type: 'snack', color: '#6d4c41', colorDark: '#3e2723', price: '1.40' },
+            { name: 'Cookies', type: 'snack', color: '#d4a056', colorDark: '#8b6914', price: '1.60' },
+            { name: 'Noix', type: 'snack', color: '#795548', colorDark: '#4e342e', price: '2.10' },
+            { name: 'Bonbons', type: 'snack', color: '#e91e63', colorDark: '#880e4f', price: '1.30' },
+            { name: 'Granola', type: 'snack', color: '#8d6e63', colorDark: '#4e342e', price: '1.90' },
+        ];
+
+        function getRandomProduct() {
+            return PRODUCTS[Math.floor(Math.random() * PRODUCTS.length)];
+        }
+
+        function buildShelves() {
+            const container = document.getElementById('shelves');
+
+            ROWS.forEach((rowLetter, rowIndex) => {
+                const row = document.createElement('div');
+                row.className = 'shelf-row';
+
+                const label = document.createElement('div');
+                label.className = 'row-label';
+                label.textContent = rowLetter;
+                row.appendChild(label);
+
+                for (let col = 1; col <= COLS; col++) {
+                    const slot = document.createElement('div');
+                    const slotCode = `${rowLetter}${col}`;
+                    const isEmpty = Math.random() < 0.1; // 10% chance empty
+
+                    slot.className = `slot${isEmpty ? ' empty' : ''}`;
+                    slot.dataset.code = slotCode;
+
+                    const coil = document.createElement('div');
+                    coil.className = 'coil';
+                    slot.appendChild(coil);
+
+                    if (!isEmpty) {
+                        const product = getRandomProduct();
+                        const productEl = document.createElement('div');
+                        productEl.className = `product ${product.type}`;
+                        productEl.style.setProperty('--product-color', product.color);
+                        productEl.style.setProperty('--product-color-dark', product.colorDark);
+                        productEl.title = `${product.name} — ${product.price} €`;
+                        slot.appendChild(productEl);
+
+                        const price = document.createElement('div');
+                        price.className = 'slot-price';
+                        price.textContent = `${product.price}€`;
+                        slot.appendChild(price);
+                    }
+
+                    const id = document.createElement('div');
+                    id.className = 'slot-id';
+                    id.textContent = slotCode;
+                    slot.appendChild(id);
+
+                    slot.addEventListener('click', () => selectSlot(slotCode));
+                    row.appendChild(slot);
+                }
+
+                container.appendChild(row);
+            });
+        }
+
+        // Interaction logic
+        let currentInput = '';
+
+        function selectSlot(code) {
+            document.querySelectorAll('.slot.selected').forEach(s => s.classList.remove('selected'));
+            const slot = document.querySelector(`.slot[data-code="${code}"]`);
+            if (slot) {
+                slot.classList.add('selected');
+                currentInput = code;
+                updateDisplay(code);
+            }
+        }
+
+        function updateDisplay(text) {
+            document.getElementById('display').textContent = text;
+        }
+
+        // Keypad
+        document.querySelectorAll('.key').forEach(key => {
+            key.addEventListener('click', () => {
+                const val = key.dataset.key;
+
+                if (val === 'OK') {
+                    if (currentInput.length >= 2) {
+                        dispenseItem(currentInput);
+                    }
+                    return;
+                }
+
+                if (currentInput.length >= 3) currentInput = '';
+                currentInput += val;
+                updateDisplay(currentInput);
+
+                // Auto-select if valid code
+                const slot = document.querySelector(`.slot[data-code="${currentInput}"]`);
+                if (slot) {
+                    document.querySelectorAll('.slot.selected').forEach(s => s.classList.remove('selected'));
+                    slot.classList.add('selected');
+                }
+            });
+        });
+
+        function dispenseItem(code) {
+            const slot = document.querySelector(`.slot[data-code="${code}"]`);
+            if (!slot || slot.classList.contains('empty')) {
+                updateDisplay('ERR');
+                setTimeout(() => updateDisplay('--'), 1500);
+                currentInput = '';
+                return;
+            }
+
+            slot.classList.add('dispensing');
+            updateDisplay('...');
+
+            setTimeout(() => {
+                const product = slot.querySelector('.product');
+                const price = slot.querySelector('.slot-price');
+                if (product) product.remove();
+                if (price) price.remove();
+                slot.classList.remove('dispensing', 'selected');
+                slot.classList.add('empty');
+                updateDisplay('MERCI');
+                currentInput = '';
+
+                setTimeout(() => updateDisplay('--'), 2000);
+            }, 700);
+        }
+
+        // Build on load
+        buildShelves();
+    </script>
+</body>
+</html>
